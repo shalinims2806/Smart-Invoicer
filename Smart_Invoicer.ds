@@ -1,0 +1,458 @@
+/*
+ * Author       : shalushal768
+ * Generated on : 16-Oct-2025 00:58:11
+ * Version      : 1.0
+ */
+ application "Smart Invoicer"
+ {
+ 	date format = "dd-MMM-yyyy"
+ 	time zone = "Asia/Singapore"
+ 	time format = "24-hr"
+ 	forms
+	{
+		form Invoice_Entry
+		{
+			displayname = "Invoice Entry"
+			success message = "Invoice Entry Added Successfully"
+			Section
+			(
+				type = section
+	 			row = 1
+	 			column = 0   
+				width = medium
+			)
+			Invoice_Number
+			(
+    			type = text
+	 			row = 1
+	 			column = 1   
+				width = medium
+			)
+			Item_Name
+			(
+    			type = text
+	 			row = 1
+	 			column = 1   
+				width = medium
+			)
+			Quantity
+			(
+				type = number
+	 			row = 1
+	 			column = 1   
+				width = medium
+			)
+			Selling_Price
+			(
+				type = INR
+				format = commadotwestern
+	 			row = 1
+	 			column = 1   
+				width = medium
+			)
+			Cost_Price
+			(
+				type = INR
+				format = commadotwestern
+	 			row = 1
+	 			column = 1   
+				width = medium
+			)
+			Profit_Margin
+			(
+				type = INR
+				format = commadotwestern
+	 			row = 1
+	 			column = 1   
+				width = medium
+			)
+	
+			actions
+			{
+				on add
+				{
+					submit
+					(
+   						type = submit
+   						displayname = "Submit"
+					)
+				}
+				on edit
+				{
+					update
+					(
+   						type = submit
+   						displayname = "Update"
+					)
+					cancel
+					(
+   						type = cancel
+   						displayname = "Cancel"
+					)
+				}
+			}
+		}
+	}
+	reports
+	{
+		default list All_Invoice_Entries
+		{
+			displayName = "All Invoice Entries"
+			show all rows from Invoice_Entry    
+			(
+				Invoice_Number
+				Quantity
+				Selling_Price
+				Cost_Price
+				Profit_Margin
+				Item_Name
+			)
+		}
+	}
+
+
+		workflow
+		{
+		form
+		{
+			Item_name_connections as "Item name connections"
+			{
+				type =  form
+				form = Invoice_Entry
+				record event = on add or edit
+
+				on user input of Item_Name
+				{
+					actions 
+					{
+						custom deluge script
+						(
+											// On User Input: Item_Name
+										itemInput = input.Item_Name;
+										orgID = "902873481";
+										// ? Replace with your real Org ID
+										connectionName = "books_connection";
+										// ? Replace with your Creator connection name
+										try 
+										{
+											if(itemInput != null && itemInput != "")
+											{
+												// Step 1: Get all items from Zoho Books
+												resp = zoho.books.getRecords("Items",orgID,connectionName);
+												info resp;
+												// for debugging, you can remove later
+												// Step 2: Get the "items" list from JSON
+												item_list = resp.get("items");
+												// Step 3: Search for the item by name
+												for each  itemData in item_list
+												{
+													if(itemData.get("name") == itemInput)
+													{
+														selling_price = ifnull(itemData.get("rate"),0.0).toDecimal();
+														cost_price = ifnull(itemData.get("purchase_rate"),0.0).toDecimal();
+														// Step 4: Populate the fields
+														input.Selling_Price = selling_price;
+														input.Cost_Price = cost_price;
+														input.Profit_Margin = selling_price - cost_price;
+														break;
+													}
+												}
+											}
+										}
+										catch (e)
+										{
+											alert "Error: " + e.toString();
+										}
+						)
+					}
+				}
+
+			}
+		}
+
+
+
+
+
+
+	}
+	share_settings
+	{
+			"Read"
+			{
+				name = "Read"
+				type = Users_Permissions
+				permissions = {Chat:true, Predefined:true, ApiAccess:true, PIIAccess:true, ePHIAccess:true}
+				description = "This profile will have read permission for all components\n"
+			}
+			"Write"
+			{
+				name = "Write"
+				type = Users_Permissions
+				permissions = {Chat:true, Predefined:true, ApiAccess:true, PIIAccess:true, ePHIAccess:true}
+				description = "This profile will have write permission for all components\n"
+			}
+			"Developer"
+			{
+				name = "Developer"
+				type = Developer
+				permissions = {Chat:false, Predefined:true, ApiAccess:true, PIIAccess:true, ePHIAccess:true}
+				description = "Developer Profile\n"
+			}
+			"Administrator"
+			{
+				name = "Administrator"
+				type = Users_Permissions
+				permissions = {Chat:true, Predefined:true, ApiAccess:true, PIIAccess:true, ePHIAccess:true}
+				description = "This profile will have all the permissions.\n"
+			}
+			"Customer"
+			{
+				name = "Customer"
+				type = Customer_Portal
+				permissions = {Chat:true, Predefined:true, ApiAccess:true, PIIAccess:true, ePHIAccess:true}
+				description = "This is the default profile having only add and view permission.\n"
+			}
+			roles
+			{
+				"CEO"
+				{
+					description = "User belonging to this role can access data of all other users."
+				}
+			}
+	}
+
+
+	web
+	{
+		forms
+		{
+			form Invoice_Entry
+			{
+				label placement = left
+			}
+		}
+		reports
+		{
+			report All_Invoice_Entries
+			{
+				quickview
+				(
+					layout
+					(
+		 				type = -1
+						datablock1
+						(
+							layout type = -1
+							fields
+							(
+								Invoice_Number
+								Quantity
+								Selling_Price
+								Cost_Price
+								Profit_Margin
+								Item_Name
+							)
+						)
+					)
+					menu
+    				(
+    	 				header
+    	 				(
+    		 				Edit 
+    		 				Duplicate 
+    		 				Delete 
+    	 				)
+						record
+						(
+							Edit   	   
+							Duplicate   	   
+							Delete   	   
+    					)
+    				)
+    				action
+    				(
+						on click
+						(
+							View Record   	   
+    					)
+						on right click
+						(
+							Edit   	   
+							Delete   	   
+							Duplicate   	   
+							View Record   	   
+    					)
+     				)
+				)
+
+				detailview
+				(
+					layout
+					(
+		 				type = 1
+						datablock1
+						(
+							layout type = -2
+							fields
+							(
+								Invoice_Number
+								Quantity
+								Selling_Price
+								Cost_Price
+								Profit_Margin
+								Item_Name
+							)
+						)
+					)
+					menu
+    				(
+    	 				header
+    	 				(
+    		 				Edit 
+    		 				Duplicate 
+    		 				Delete 
+    	 				)
+    				)
+				)
+			}
+		}
+		menu
+		{
+			space Space
+			{
+				displayname = "Space"
+				icon = "objects-spaceship"
+
+				section Invoice_Entries
+				{
+					displayname = "Invoice Entries"
+					icon = "shopping-receipt-list-42"
+					form  Invoice_Entry
+					{
+						icon = "shopping-receipt-list-42"
+					}
+					report All_Invoice_Entries
+					{
+						icon = "tech-desktop"
+					}
+				}
+				section App_Preferences
+				{
+					displayname = "App Preferences"
+					icon = "design-app"
+					systemcomponent
+					{
+						type = localization
+						displayname = "Language Selection"
+						icon = "education-language"
+					}
+					systemcomponent
+					{
+						type = connection
+						displayname = "Integrations"
+						icon = "tech-2-connection"
+					}
+				}
+				section Approvals
+				{
+					displayname = "Approvals"
+					icon = "ui-2-hourglass"
+					systemcomponent
+					{
+						type = approval
+						approval status = pending
+						displayname = "Pending Tasks"
+						icon = "ui-2-hourglass"
+					}
+					systemcomponent
+					{
+						type = approval
+						approval status = completed
+						displayname = "Completed Tasks"
+						icon = "design-todo"
+					}
+				}
+				section SharedAnalytics_Section
+				{
+					type = shared_user_report_section
+					displayname = "Reports"
+					icon = "business-chart-bar-33"
+				}
+			}
+			preference
+			{
+				icon
+				{
+					style = outline
+				}
+			}
+		}
+		customize
+		{
+			new theme = 11
+			font = "lato"
+			color options
+			{
+				color = "1"
+			}
+			logo
+			{
+				preference = "none"
+				placement = "left"
+			}
+		}
+	}
+	phone
+	{
+		forms
+		{
+			form Invoice_Entry
+			{
+				label placement = auto
+			}
+		}
+		customize
+		{
+			layout = slidingpane
+			font = "default"
+			style = "3"
+			color options
+			{
+				color = green
+			}
+			logo
+			{
+				preference = "none"
+			}
+		}
+	}
+	tablet
+	{
+		forms
+		{
+			form Invoice_Entry
+			{
+				label placement = auto
+			}
+		}
+		customize
+		{
+			layout = slidingpane
+			font = "default"
+			style = "3"
+			color options
+			{
+				color = green
+			}
+			logo
+			{
+				preference = "none"
+			}
+		}
+	}
+	translation
+{
+{"Language_Settings":{"LANGAGUE_WITH_LOGIN":"browser"}}
+}
+}
